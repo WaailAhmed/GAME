@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Two-Player Snake Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #121212;
+            color: #f0f0f0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1000px;
+            width: 100%;
+            text-align: center;
+        }
+        
+        header {
+            margin-bottom: 20px;
+        }
+        
+        h1 {
+            color: #4CAF50;
+            font-size: 2.8rem;
+            margin-bottom: 10px;
+            text-shadow: 0 0 10px rgba(76, 175, 80, 0.5);
+        }
+        
+        .subtitle {
+            color: #aaa;
+            font-size: 1.2rem;
+            margin-bottom: 25px;
+        }
+        
+        .game-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        
+        .player-info {
+            background-color: #1e1e1e;
+            padding: 15px 25px;
+            border-radius: 10px;
+            flex: 1;
+            min-width: 220px;
+        }
+        
+        .player-info h3 {
+            font-size: 1.4rem;
+            margin-bottom: 10px;
+        }
+        
+        .player-1 h3 {
+            color: #4CAF50;
+        }
+        
+        .player-2 h3 {
+            color: #2196F3;
+        }
+        
+        .score {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        .player-1 .score {
+            color: #4CAF50;
+        }
+        
+        .player-2 .score {
+            color: #2196F3;
+        }
+        
+        .controls {
+            font-size: 0.9rem;
+            color: #aaa;
+        }
+        
+        .boost {
+            color: #ff9800;
+            font-weight: bold;
+        }
+        
+        .game-container {
+            position: relative;
+            margin-bottom: 25px;
+        }
+        
+        canvas {
+            background-color: #0a0a0a;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.7);
+        }
+        
+        .game-over {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.85);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border-radius: 10px;
+            z-index: 10;
+        }
+        
+        .game-over h2 {
+            font-size: 3rem;
+            margin-bottom: 20px;
+        }
+        
+        .winner {
+            font-size: 2rem;
+            margin-bottom: 25px;
+            font-weight: bold;
+        }
+        
+        .winner-1 {
+            color: #4CAF50;
+        }
+        
+        .winner-2 {
+            color: #2196F3;
+        }
+        
+        button {
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 1.2rem;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        
+        button:hover {
+            background-color: #45a049;
+        }
+        
+        .instructions {
+            background-color: #1e1e1e;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 15px;
+        }
+        
+        .instructions h3 {
+            color: #ff9800;
+            margin-bottom: 10px;
+        }
+        
+        .instructions p {
+            margin-bottom: 8px;
+            line-height: 1.5;
+        }
+        
+        .rules {
+            margin-top: 10px;
+            color: #aaa;
+            font-size: 0.9rem;
+        }
+        
+        @media (max-width: 768px) {
+            .game-info {
+                flex-direction: column;
+            }
+            
+            .player-info {
+                min-width: 100%;
+            }
+            
+            canvas {
+                width: 100% !important;
+                height: auto !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Dual Snake Arena</h1>
+            <div class="subtitle">Battle it out in this two-player snake showdown!</div>
+        </header>
+        
+        <div class="game-info">
+            <div class="player-info player-1">
+                <h3>Player 1 (Green)</h3>
+                <div class="score" id="score1">0</div>
+                <div class="controls">
+                    <div>WASD to move</div>
+                    <div><span class="boost">SPACEBAR</span> for speed boost</div>
+                </div>
+            </div>
+            
+            <div class="player-info player-2">
+                <h3>Player 2 (Blue)</h3>
+                <div class="score" id="score2">0</div>
+                <div class="controls">
+                    <div>Arrow keys to move</div>
+                    <div><span class="boost">RIGHT SHIFT</span> for speed boost</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="game-container">
+            <canvas id="gameCanvas" width="800" height="500"></canvas>
+            <div class="game-over" id="gameOverScreen">
+                <h2>GAME OVER</h2>
+                <div class="winner" id="winnerText"></div>
+                <button id="restartBtn">PLAY AGAIN</button>
+            </div>
+        </div>
+        
+        <div class="instructions">
+            <h3>How to Play</h3>
+            <p>Eat the red apples to grow longer and earn points.</p>
+            <p>Avoid walls, your own body, and the other snake.</p>
+            <p>First player to reach 20 points wins, or be the last snake standing!</p>
+            <div class="rules">If both snakes crash at the same time, the game is a draw.</div>
+        </div>
+    </div>
+
+    <script>
+        // Game variables
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const score1Element = document.getElementById('score1');
+        const score2Element = document.getElementById('score2');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const winnerText = document.getElementById('winnerText');
+        const restartBtn = document.getElementById('restartBtn');
+        
+        // Game constants
+        const GRID_SIZE = 20;
+        const GAME_WIDTH = canvas.width;
+        const GAME_HEIGHT = canvas.height;
+        const GRID_WIDTH = GAME_WIDTH / GRID_SIZE;
+        const GRID_HEIGHT = GAME_HEIGHT / GRID_SIZE;
+        
+        // Game objects
+        let snake1, snake2, apple;
+        let gameOver = false;
+        let winner = 0; // 0 = draw, 1 = player1, 2 = player2
+        let score1 = 0, score2 = 0;
+        let gameLoop;
+        
+        // Control states
+        const keys = {
+            w: false, a: false, s: false, d: false,
+            ArrowUp: false, ArrowDown: false, ArrowLeft: false, ArrowRight: false,
+            ' ': false, // Space for player1 boost
+            ShiftRight: false // Right shift for player2 boost
+        };
+        
+        // Snake class
+        class Snake {
+            constructor(x, y, color, controls, boostKey) {
+                this.x = x;
+                this.y = y;
+                this.color = color;
+                this.controls = controls; // Object with up, down, left, right keys
+                this.boostKey = boostKey;
+                this.dx = 1;
+                this.dy = 0;
+                this.body = [];
+                this.length = 3;
+                this.speed = 5; // Base speed (frames per move)
+                this.boostSpeed = 3; // Boosted speed
+                this.speedCounter = 0;
+                this.boosting = false;
+                
+                // Initialize body
+                for (let i = 0; i < this.length; i++) {
+                    this.body.push({x: this.x - i, y: this.y});
+                }
+            }
+            
+            // Update snake position
+            update() {
+                // Check for boost
+                this.boosting = keys[this.boostKey];
+                
+                // Update position based on speed
+                this.speedCounter++;
+                const speed = this.boosting ? this.boostSpeed : this.speed;
+                
+                if (this.speedCounter >= speed) {
+                    this.speedCounter = 0;
+                    
+                    // Move head
+                    this.x += this.dx;
+                    this.y += this.dy;
+                    
+                    // Add new head to body
+                    this.body.unshift({x: this.x, y: this.y});
+                    
+                    // Remove tail if body is too long
+                    if (this.body.length > this.length) {
+                        this.body.pop();
+                    }
+                }
+                
+                // Check for wall collision
+                if (this.x < 0 || this.x >= GRID_WIDTH || 
+                    this.y < 0 || this.y >= GRID_HEIGHT) {
+                    return false; // Snake died
+                }
+                
+                // Check for self collision
+                for (let i = 1; i < this.body.length; i++) {
+                    if (this.body[i].x === this.x && this.body[i].y === this.y) {
+                        return false; // Snake died
+                    }
+                }
+                
+                return true; // Snake is alive
+            }
+            
+            // Draw snake on canvas
+            draw() {
+                // Draw head with different color
+                ctx.fillStyle = this.color;
+                ctx.fillRect(
+                    this.body[0].x * GRID_SIZE, 
+                    this.body[0].y * GRID_SIZE, 
+                    GRID_SIZE - 1, 
+                    GRID_SIZE - 1
+                );
+                
+                // Draw eyes on head
+                ctx.fillStyle = 'white';
+                const eyeSize = GRID_SIZE / 5;
+                const offset = GRID_SIZE / 3;
+                
+                // Eye positions based on direction
+                let eye1X, eye1Y, eye2X, eye2Y;
+                
+                if (this.dx === 1) { // Right
+                    eye1X = this.body[0].x * GRID_SIZE + GRID_SIZE - offset;
+                    eye1Y = this.body[0].y * GRID_SIZE + offset;
+                    eye2X = this.body[0].x * GRID_SIZE + GRID_SIZE - offset;
+                    eye2Y = this.body[0].y * GRID_SIZE + GRID_SIZE - offset;
+                } else if (this.dx === -1) { // Left
+                    eye1X = this.body[0].x * GRID_SIZE + offset;
+                    eye1Y = this.body[0].y * GRID_SIZE + offset;
+                    eye2X = this.body[0].x * GRID_SIZE + offset;
+                    eye2Y = this.body[0].y * GRID_SIZE + GRID_SIZE - offset;
+                } else if (this.dy === 1) { // Down
+                    eye1X = this.body[0].x * GRID_SIZE + offset;
+                    eye1Y = this.body[0].y * GRID_SIZE + GRID_SIZE - offset;
+                    eye2X = this.body[0].x * GRID_SIZE + GRID_SIZE - offset;
+                    eye2Y = this.body[0].y * GRID_SIZE + GRID_SIZE - offset;
+                } else { // Up
+                    eye1X = this.body[0].x * GRID_SIZE + offset;
+                    eye1Y = this.body[0].y * GRID_SIZE + offset;
+                    eye2X = this.body[0].x * GRID_SIZE + GRID_SIZE - offset;
+                    eye2Y = this.body[0].y * GRID_SIZE + offset;
+                }
+                
+                ctx.fillRect(eye1X, eye1Y, eyeSize, eyeSize);
+                ctx.fillRect(eye2X, eye2Y, eyeSize, eyeSize);
+                
+                // Draw body segments
+                for (let i = 1; i < this.body.length; i++) {
+                    // Alternate color for body segments
+                    const segmentColor = i % 2 === 0 
+                        ? this.color 
+                        : this.color.replace('0.8', '0.6');
+                    
+                    ctx.fillStyle = segmentColor;
+                    ctx.fillRect(
+                        this.body[i].x * GRID_SIZE, 
+                        this.body[i].y * GRID_SIZE, 
+                        GRID_SIZE - 1, 
+                        GRID_SIZE - 1
+                    );
+                }
+                
+                // Draw boost effect if boosting
+                if (this.boosting) {
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+                    ctx.beginPath();
+                    ctx.arc(
+                        this.body[0].x * GRID_SIZE + GRID_SIZE/2,
+                        this.body[0].y * GRID_SIZE + GRID_SIZE/2,
+                        GRID_SIZE * 1.2,
+                        0,
+                        Math.PI * 2
+                    );
+                    ctx.fill();
+                }
+            }
+            
+            // Change direction based on key pressed
+            changeDirection(key) {
+                // Prevent reversing into itself
+                if (key === this.controls.up && this.dy !== 1) {
+                    this.dx = 0;
+                    this.dy = -1;
+                } else if (key === this.controls.down && this.dy !== -1) {
+                    this.dx = 0;
+                    this.dy = 1;
+                } else if (key === this.controls.left && this.dx !== 1) {
+                    this.dx = -1;
+                    this.dy = 0;
+                } else if (key === this.controls.right && this.dx !== -1) {
+                    this.dx = 1;
+                    this.dy = 0;
+                }
+            }
+            
+            // Check if snake ate the apple
+            checkApple(apple) {
+                if (this.x === apple.x && this.y === apple.y) {
+                    this.length += 3; // Grow by 3 segments
+                    return true;
+                }
+                return false;
+            }
+            
+            // Check collision with other snake
+            checkCollisionWithOtherSnake(otherSnake) {
+                for (let segment of otherSnake.body) {
+                    if (this.x === segment.x && this.y === segment.y) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+        }
+        
+        // Apple class
+        class Apple {
+            constructor() {
+                this.x = 0;
+                this.y = 0;
+                this.color = '#FF5252';
+                this.spawn();
+            }
+            
+            // Spawn apple at random location
+            spawn() {
+                this.x = Math.floor(Math.random() * GRID_WIDTH);
+                this.y = Math.floor(Math.random() * GRID_HEIGHT);
+                
+                // Make sure apple doesn't spawn on snakes
+                let onSnake = true;
+                while (onSnake) {
+                    onSnake = false;
+                    
+                    // Check if on snake1
+                    for (let segment of snake1.body) {
+                        if (segment.x === this.x && segment.y === this.y) {
+                            onSnake = true;
+                            break;
+                        }
+                    }
+                    
+                    // Check if on snake2
+                    if (!onSnake) {
+                        for (let segment of snake2.body) {
+                            if (segment.x === this.x && segment.y === this.y) {
+                                onSnake = true;
+                                break;
+                            }
+                        }
+                    }
+                    
+                    if (onSnake) {
+                        this.x = Math.floor(Math.random() * GRID_WIDTH);
+                        this.y = Math.floor(Math.random() * GRID_HEIGHT);
+                    }
+                }
+            }
+            
+            // Draw apple on canvas
+            draw() {
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(
+                    this.x * GRID_SIZE + GRID_SIZE/2,
+                    this.y * GRID_SIZE + GRID_SIZE/2,
+                    GRID_SIZE/2 - 1,
+                    0,
+                    Math.PI * 2
+                );
+                ctx.fill();
+                
+                // Add a small highlight
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+                ctx.beginPath();
+                ctx.arc(
+                    this.x * GRID_SIZE + GRID_SIZE/3,
+                    this.y * GRID_SIZE + GRID_SIZE/3,
+                    GRID_SIZE/6,
+                    0,
+                    Math.PI * 2
+                );
+                ctx.fill();
+            }
+        }
+        
+        // Initialize game
+        function initGame() {
+            // Create snakes
+            snake1 = new Snake(
+                5, 10, 
+                'rgba(76, 175, 80, 0.8)', 
+                {up: 'w', down: 's', left: 'a', right: 'd'},
+                ' '
+            );
+            
+            snake2 = new Snake(
+                GRID_WIDTH - 5, 10, 
+                'rgba(33, 150, 243, 0.8)', 
+                {up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight'},
+                'ShiftRight'
+            );
+            
+            // Create apple
+            apple = new Apple();
+            
+            // Reset scores
+            score1 = 0;
+            score2 = 0;
+            updateScore();
+            
+            // Reset game state
+            gameOver = false;
+            winner = 0;
+            gameOverScreen.style.display = 'none';
+            
+            // Clear any existing game loop
+            if (gameLoop) {
+                clearInterval(gameLoop);
+            }
+            
+            // Start game loop
+            gameLoop = setInterval(update, 1000 / 60); // 60 FPS
+        }
+        
+        // Update game state
+        function update() {
+            // Check if game is over
+            if (gameOver) {
+                return;
+            }
+            
+            // Update snakes
+            const snake1Alive = snake1.update();
+            const snake2Alive = snake2.update();
+            
+            // Check for collisions between snakes
+            const snake1CollidedWithSnake2 = snake1.checkCollisionWithOtherSnake(snake2);
+            const snake2CollidedWithSnake1 = snake2.checkCollisionWithOtherSnake(snake1);
+            
+            // Determine game outcome
+            if (!snake1Alive || snake1CollidedWithSnake2) {
+                if (!snake2Alive || snake2CollidedWithSnake1) {
+                    // Both snakes died at the same time
+                    gameOver = true;
+                    winner = 0; // Draw
+                } else {
+                    // Only snake1 died
+                    gameOver = true;
+                    winner = 2; // Player 2 wins
+                    score2++;
+                }
+            } else if (!snake2Alive || snake2CollidedWithSnake1) {
+                // Only snake2 died
+                gameOver = true;
+                winner = 1; // Player 1 wins
+                score1++;
+            }
+            
+            // Check if snakes ate the apple
+            if (snake1.checkApple(apple)) {
+                score1++;
+                apple.spawn();
+                updateScore();
+            }
+            
+            if (snake2.checkApple(apple)) {
+                score2++;
+                apple.spawn();
+                updateScore();
+            }
+            
+            // Check for win condition (first to 20 points)
+            if (score1 >= 20 || score2 >= 20) {
+                gameOver = true;
+                winner = score1 >= 20 ? 1 : 2;
+            }
+            
+            // If game over, show game over screen
+            if (gameOver) {
+                clearInterval(gameLoop);
+                showGameOver();
+            }
+            
+            // Draw everything
+            draw();
+        }
+        
+        // Draw game elements
+        function draw() {
+            // Clear canvas
+            ctx.fillStyle = '#0a0a0a';
+            ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+            
+            // Draw grid lines
+            ctx.strokeStyle = '#1a1a1a';
+            ctx.lineWidth = 1;
+            
+            // Vertical lines
+            for (let x = 0; x <= GAME_WIDTH; x += GRID_SIZE) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, GAME_HEIGHT);
+                ctx.stroke();
+            }
+            
+            // Horizontal lines
+            for (let y = 0; y <= GAME_HEIGHT; y += GRID_SIZE) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(GAME_WIDTH, y);
+                ctx.stroke();
+            }
+            
+            // Draw apple
+            apple.draw();
+            
+            // Draw snakes
+            snake1.draw();
+            snake2.draw();
+        }
+        
+        // Update score display
+        function updateScore() {
+            score1Element.textContent = score1;
+            score2Element.textContent = score2;
+        }
+        
+        // Show game over screen
+        function showGameOver() {
+            gameOverScreen.style.display = 'flex';
+            
+            if (winner === 0) {
+                winnerText.textContent = "It's a Draw!";
+                winnerText.className = "winner";
+            } else if (winner === 1) {
+                winnerText.textContent = "Player 1 Wins!";
+                winnerText.className = "winner winner-1";
+            } else {
+                winnerText.textContent = "Player 2 Wins!";
+                winnerText.className = "winner winner-2";
+            }
+        }
+        
+        // Handle keyboard input
+        document.addEventListener('keydown', (e) => {
+            // Prevent default behavior for game keys
+            if ([
+                'w', 'a', 's', 'd',
+                'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
+                ' ', 'ShiftRight'
+            ].includes(e.key)) {
+                e.preventDefault();
+            }
+            
+            // Update key states
+            keys[e.key] = true;
+            
+            // Change snake directions
+            if (['w', 'a', 's', 'd'].includes(e.key)) {
+                snake1.changeDirection(e.key);
+            }
+            
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+                snake2.changeDirection(e.key);
+            }
+        });
+        
+        document.addEventListener('keyup', (e) => {
+            // Update key states
+            keys[e.key] = false;
+        });
+        
+        // Restart game when button is clicked
+        restartBtn.addEventListener('click', initGame);
+        
+        // Initialize game when page loads
+        window.addEventListener('load', initGame);
+    </script>
+</body>
+</html>
